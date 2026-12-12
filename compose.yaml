@@ -1,0 +1,9 @@
+services:
+  profit:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+      - ./runtime:/run/profit
+    environment:
+      PROFIT_DB: /app/data/profit.sqlite3

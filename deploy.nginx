@@ -1,0 +1,9 @@
+# Include inside a dedicated HTTPS server block.
+# Configure TLS and authentication on that server before allowing access.
+location / {
+    auth_basic "Profit Desk";
+    auth_basic_user_file /etc/nginx/profit.htpasswd;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_pass http://unix:/srv/profit-desk/runtime/app.sock:;
+}

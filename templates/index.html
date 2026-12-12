@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Профит — цена и учёт сделок</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232868c8'/%3E%3Cpath d='M9 24V9h14v15M16 9v15' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#calculator">Перейти к калькулятору</a>
+  <header class="topbar">
+    <a class="brand" href="#calculator"><span class="brand-mark" aria-hidden="true">п</span>Профит</a>
+    <nav aria-label="Разделы"><a href="#calculator">Калькулятор</a><a href="#journal">Журнал сделок</a></nav>
+    <span class="local-label"><span aria-hidden="true"></span>На вашем компьютере</span>
+  </header>
+  <main class="workspace">
+    <section id="calculator" aria-labelledby="calculator-heading">
+      <div class="section-heading"><div><h1 id="calculator-heading">Сначала посчитайте.<br>Потом продавайте.</h1><p>Найдите свою цену и сохраните результат сделки.</p></div><span class="currency-label">Все суммы в рублях</span></div>
+      <div class="calculator-layout">
+        <form id="calculator-form" class="calculator-form" novalidate>
+          <label class="mode-label" for="calc-mode">Что хотите узнать?</label>
+          <select id="calc-mode" name="mode" class="mode-select">
+            <option value="target_profit">Цену для нужной прибыли</option>
+            <option value="target_margin">Цену для нужной маржи</option>
+            <option value="known_price">Прибыль при известной цене</option>
+          </select>
+          <div class="field-row">
+            <label>Себестоимость, ₽<input name="purchase_amount" type="number" min="0" max="999999999.99" step="0.01" value="1000" required inputmode="decimal"></label>
+            <label>Доп. расходы, ₽<input name="extra_amount" type="number" min="0" max="999999999.99" step="0.01" value="0" required inputmode="decimal"></label>
+          </div>
+          <p class="field-help">Товар, материалы или затраты на работу. Доставка и упаковка — в доп. расходах.</p>
+          <div class="field-row fee-fields">
+            <label>Комиссия от продажи, %<input name="fee_rate" type="number" min="0" max="99.99" step="0.01" value="5" required inputmode="decimal"></label>
+            <label>Фиксированная комиссия, ₽<input name="fee_fixed" type="number" min="0" max="999999999.99" step="0.01" value="0" required inputmode="decimal"></label>
+          </div>
+          <div class="goal-field">
+            <label id="goal-label" for="goal-value">Хочу заработать, ₽</label>
+            <input id="goal-value" type="number" min="0" max="999999999.99" step="0.01" value="500" required inputmode="decimal">
+            <p id="goal-help" class="field-help">Чистая прибыль после всех указанных затрат и комиссий.</p>
+          </div>
+          <p id="calc-error" class="error-message" role="alert" hidden></p>
+          <button type="submit" class="text-button recalculate">Пересчитать</button>
+        </form>
+        <aside class="receipt" aria-label="Результат расчёта" aria-busy="true">
+          <div class="receipt-heading"><span id="result-label">Цена продажи</span><span class="receipt-symbol" aria-hidden="true">↗</span></div>
+          <output id="result-price" class="result-price">—</output>
+          <p id="result-caption" class="receipt-caption">С учётом комиссии и желаемой прибыли</p>
+          <dl class="breakdown">
+            <div><dt>Себестоимость</dt><dd id="result-purchase">—</dd></div>
+            <div><dt>Дополнительные расходы</dt><dd id="result-extra">—</dd></div>
+            <div><dt>Комиссия целиком</dt><dd id="result-fee">—</dd></div>
+            <div class="profit-line"><dt>Ваша прибыль</dt><dd id="result-profit">—</dd></div>
+          </dl>
+          <div class="receipt-meta"><span>Маржа <strong id="result-margin">—</strong></span><span>В ноль от <strong id="result-break-even">—</strong></span></div>
+          <button type="button" class="primary-button save-calculation" id="record-deal" disabled>Записать сделку</button>
+          <p class="receipt-note">Расчёт не попадёт в журнал, пока вы его не сохраните.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="journal" class="journal" aria-labelledby="journal-heading">
+      <div class="section-heading journal-heading"><div><h2 id="journal-heading">Журнал сделок</h2><p>Фактические продажи и отдельные расходы.</p></div><div class="journal-actions"><a class="secondary-button" id="export-csv" href="/api/export.csv">Выгрузить CSV</a><button type="button" class="secondary-button" id="record-expense">+ Расход</button></div></div>
+      <div class="journal-toolbar">
+        <label class="search-field"><span class="sr-only">Поиск по журналу</span><input id="search" type="search" placeholder="Название, категория или источник" maxlength="200"></label>
+        <label><span class="sr-only">Период</span><select id="period"><option value="all">Всё время</option><option value="today">Сегодня</option><option value="month">Этот месяц</option><option value="year">Этот год</option></select></label>
+        <label><span class="sr-only">Тип операции</span><select id="kind"><option value="all">Все операции</option><option value="deal">Сделки</option><option value="expense">Расходы</option></select></label>
+      </div>
+      <div class="summary-strip" aria-label="Итоги выбранных операций"><div><span>Выручка</span><strong id="total-revenue">—</strong></div><div><span>Все затраты</span><strong id="total-cost">—</strong></div><div><span>Чистая прибыль</span><strong id="total-profit">—</strong></div><div class="summary-count"><span>Сделок</span><strong id="total-deals">—</strong></div></div>
+      <p class="error-message" id="journal-error" role="alert" hidden></p>
+      <div id="journal-loading" class="empty-state">Загружаем журнал…</div>
+      <div id="empty-journal" class="empty-state" hidden><span class="empty-icon" aria-hidden="true">＋</span><h3 id="empty-title">Здесь будут ваши сделки</h3><p id="empty-description">Посчитайте цену выше и запишите первую продажу.<br>Отдельные затраты можно добавить кнопкой «+ Расход».</p></div>
+      <div id="journal-list" class="journal-list"></div>
+      <section id="balance-section" class="balance-section" aria-labelledby="balance-heading" hidden><div class="balance-heading"><h3 id="balance-heading">Прибыль по дням</h3><span>Накопительным итогом за выбранный период</span></div><div id="balance-chart"></div></section>
+    </section>
+    <footer>Профит <span>Для товаров, услуг и небольших проектов. Без привязки к площадке.</span></footer>
+  </main>
+
+  <dialog id="operation-dialog" aria-labelledby="dialog-title">
+    <form id="operation-form">
+      <div class="dialog-heading"><h2 id="dialog-title">Записать сделку</h2><button class="icon-button" type="button" id="close-dialog" aria-label="Закрыть">×</button></div>
+      <p id="dialog-intro" class="field-help">Добавляйте в журнал уже совершённую продажу.</p>
+      <label>Название<input name="title" required maxlength="200" placeholder="Например, разработка лендинга" autocomplete="off"></label>
+      <div class="field-row"><label>Категория<input name="category" maxlength="100" placeholder="Товары, услуги, проекты…" list="categories"></label><label>Источник<input name="platform" maxlength="100" placeholder="Сайт, магазин, напрямую…" list="platforms"></label></div>
+      <div id="actual-sale-fields"><label>Фактическая цена продажи, ₽<input name="actual_sale" type="number" min="0" max="999999999.99" step="0.01" inputmode="decimal"></label><p class="field-help">Себестоимость, расходы и комиссия взяты из расчёта. При изменении цены прибыль пересчитается.</p></div>
+      <div id="expense-amount-fields" hidden><label>Сумма расхода, ₽<input name="expense_amount" type="number" min="0.01" max="999999999.99" step="0.01" inputmode="decimal"></label><p class="field-help">Добавляйте только расходы, которые ещё не учтены в сделках.</p></div>
+      <label>Дата и время<input name="occurred_at" type="datetime-local" required></label>
+      <label>Комментарий <span class="optional">необязательно</span><textarea name="comment" maxlength="2000" rows="2"></textarea></label>
+      <p id="save-error" class="error-message" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="cancel-dialog">Отмена</button><button type="submit" class="primary-button" id="save-operation">Сохранить сделку</button></div>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog"><h2 id="delete-title">Удалить операцию?</h2><p id="delete-description"></p><p class="field-help">Она исчезнет из журнала и итогов. Отменить удаление нельзя.</p><div class="dialog-actions"><button class="secondary-button" value="cancel" autofocus>Оставить</button><button class="danger-button" value="delete">Удалить</button></div></form></dialog>
+  <datalist id="categories"></datalist><datalist id="platforms"></datalist>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
